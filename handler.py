@@ -528,13 +528,14 @@ def handler(job):
     output_video_path = None
     logger.info("출력 비디오 검색 중...")
 
-    for node_id in videos:
-        if videos[node_id]:
-            output_video_path = videos[node_id][0]
-            logger.info(f"노드 {node_id}에서 출력 비디오 발견: {output_video_path}")
-            break
-        else:
-            logger.info(f"노드 {node_id}는 비어있음")
+    # Pick the final video: prefer the audio-muxed file, else the largest one.
+    # (Taking the first node's output can return a short ~3s intermediate clip.)
+    candidates = [p for paths in videos.values() for p in paths if os.path.exists(p)]
+    logger.info(f"Output video candidates: {candidates}")
+    if candidates:
+        with_audio = [p for p in candidates if p.endswith("-audio.mp4")]
+        output_video_path = max(with_audio or candidates, key=os.path.getsize)
+        logger.info(f"Selected output video: {output_video_path}")
 
     if not output_video_path:
         logger.error("출력 비디오를 찾을 수 없습니다. 모든 노드가 비어있습니다.")
