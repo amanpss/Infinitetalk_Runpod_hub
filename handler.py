@@ -218,6 +218,23 @@ def get_videos(ws, prompt, input_type="image", person_count="single"):
     return output_videos
 
 
+COMFY_INPUT_DIR = "/ComfyUI/input"
+
+
+def to_comfy_input(file_path, task_id):
+    """Copy a file into ComfyUI's input folder and return its input-relative name.
+
+    Newer ComfyUI rejects LoadImage/LoadAudio/VHS_LoadVideo paths outside the
+    input directory ("Invalid image file"), so absolute temp paths fail.
+    """
+    if not file_path:
+        return file_path
+    dest_dir = os.path.join(COMFY_INPUT_DIR, task_id)
+    os.makedirs(dest_dir, exist_ok=True)
+    shutil.copy(file_path, os.path.join(dest_dir, os.path.basename(file_path)))
+    return f"{task_id}/{os.path.basename(file_path)}"
+
+
 def load_workflow(workflow_path):
     with open(workflow_path, "r") as file:
         return json.load(file)
@@ -454,6 +471,12 @@ def handler(job):
     logger.info(f"오디오 파일 크기: {os.path.getsize(wav_path)} bytes")
     if person_count == "multi" and wav_path_2:
         logger.info(f"두 번째 오디오 파일 크기: {os.path.getsize(wav_path_2)} bytes")
+
+    # ComfyUI only loads inputs from its input folder
+    media_path = to_comfy_input(media_path, task_id)
+    wav_path = to_comfy_input(wav_path, task_id)
+    if person_count == "multi":
+        wav_path_2 = to_comfy_input(wav_path_2, task_id)
 
     # 워크플로우 노드 설정
     if input_type == "image":
