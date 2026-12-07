@@ -215,6 +215,14 @@ def get_videos(ws, prompt, input_type="image", person_count="single"):
         output_videos[node_id] = videos_output
 
     logger.info(f"총 {len(output_videos)}개 노드에서 비디오 파일 경로 수집 완료")
+    # Surface ComfyUI execution errors instead of a generic "video not found".
+    for msg_type, msg in history.get("status", {}).get("messages", []):
+        if msg_type == "execution_error":
+            raise Exception(
+                f"ComfyUI node {msg.get('node_id')} ({msg.get('node_type')}) failed: "
+                f"{msg.get('exception_type')}: {msg.get('exception_message')}\n"
+                + "".join(msg.get("traceback", []))[-3000:]
+            )
     return output_videos
 
 
