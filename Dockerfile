@@ -65,9 +65,11 @@ RUN wget -q https://huggingface.co/Comfy-Org/Wan_2.1_ComfyUI_repackaged/resolve/
 RUN wget -q https://huggingface.co/Kijai/MelBandRoFormer_comfy/resolve/main/MelBandRoformer_fp16.safetensors -O /ComfyUI/models/diffusion_models/MelBandRoformer_fp16.safetensors
 
 
-# transformers 5.x stopped filling hidden_states in WanVideoWrapper's custom
-# wav2vec2 forward (MultiTalkWav2VecEmbeds -> NoneType error); keep 4.x.
-RUN pip install "transformers>=4.50.3,<5" "huggingface_hub[hf_transfer]<1.0"
+# Pin the HF/diffusers stack to Jan 2026 releases to match the pinned nodes.
+# transformers 5.x leaves hidden_states as None in WanVideoWrapper's custom
+# wav2vec2 forward, and newer diffusers/peft need transformers 5 / hub 1.x,
+# which stops WanVideoWrapper from loading at all.
+RUN pip install     "transformers==4.57.6"     "huggingface_hub[hf_transfer]==0.36.2"     "tokenizers==0.22.2"     "diffusers==0.36.0"     "peft==0.18.1"     "accelerate==1.12.0"     "safetensors==0.7.0" &&     python -c "import transformers, diffusers, peft, accelerate, huggingface_hub; print('HF stack OK', transformers.__version__, diffusers.__version__)"
 
 COPY . .
 RUN chmod +x /entrypoint.sh
